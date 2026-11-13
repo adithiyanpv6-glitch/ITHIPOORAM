@@ -2,13 +2,23 @@
   "tables": [],
   "orders": [],
   "kitchenTickets": [],
-  "auditLogs": [],
+  "auditLogs": [
+    {
+      "id": "aud-init-1",
+      "timestamp": "2026-11-13T05:54:54.067Z",
+      "actionType": "SYSTEM_BOOT",
+      "module": "AUTH",
+      "usernameSnapshot": "System",
+      "reason": "Restaurant core database engine initialized.",
+      "success": true
+    }
+  ],
   "menuCategories": [],
   "staffUsers": [],
   "loginSessions": [],
   "staffActivityLogs": [],
   "historicalSales": [],
-  "currentBusinessDate": "2026-11-12",
+  "currentBusinessDate": "2026-11-13",
   "dailyOrderSequence": 0,
   "dailyInvoiceSequence": 0
 }

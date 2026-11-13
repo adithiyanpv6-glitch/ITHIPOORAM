@@ -17,7 +17,8 @@ import {
   ArrowLeft,
   ChevronRight,
   Bluetooth,
-  History
+  History,
+  Smartphone
 } from 'lucide-react';
 import { apiRequest, getCurrentUser } from '../../lib/api';
 import { 
@@ -40,19 +41,45 @@ interface TableSummary {
 export default function BillingTerminalPage() {
   const router = useRouter();
 
-  const handleBack = () => {
-    if (typeof window !== 'undefined' && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push('/');
-    }
-  };
   const [mobileTab, setMobileTab] = useState<'tables' | 'orders' | 'checkout'>('tables');
   const [tables, setTables] = useState<TableSummary[]>([]);
   const [selectedTableCode, setSelectedTableCode] = useState<string>('');
   const [unpaidOrders, setUnpaidOrders] = useState<any[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
   const [billPreview, setBillPreview] = useState<any | null>(null);
+
+  // Synced Hierarchical Back Navigation: Checkout -> Orders -> Tables -> Home
+  const handleBack = () => {
+    if (mobileTab === 'checkout') {
+      setMobileTab('orders');
+      return;
+    }
+    if (mobileTab === 'orders') {
+      setMobileTab('tables');
+      setSelectedTableCode('');
+      return;
+    }
+    router.push('/');
+  };
+
+  // Sync with Android hardware back-button and iOS edge swipe
+  useEffect(() => {
+    const handlePop = () => {
+      if (mobileTab === 'checkout') {
+        setMobileTab('orders');
+        window.history.pushState(null, '');
+      } else if (mobileTab === 'orders') {
+        setMobileTab('tables');
+        setSelectedTableCode('');
+        window.history.pushState(null, '');
+      }
+    };
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '');
+      window.addEventListener('popstate', handlePop);
+      return () => window.removeEventListener('popstate', handlePop);
+    }
+  }, [mobileTab]);
 
   const [cashier, setCashier] = useState<any>(null);
   const [loadingTables, setLoadingTables] = useState(true);
@@ -86,6 +113,32 @@ export default function BillingTerminalPage() {
   const [isPrinterConnected, setIsPrinterConnected] = useState<boolean>(false);
   const [connectedPrinterName, setConnectedPrinterName] = useState<string | null>(null);
   const [isConnectingPrinter, setIsConnectingPrinter] = useState<boolean>(false);
+
+  // Mobile PWA Install state
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('beforeinstallprompt', handler);
+      return () => window.removeEventListener('beforeinstallprompt', handler);
+    }
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setInstallPrompt(null);
+      }
+    } else {
+      alert('📱 To install Ithi Pooram POS as an App on your phone:\n\nOn Android (Chrome):\n1. Tap the three dots (⋮) in the top-right corner.\n2. Tap "Install App" or "Add to Home screen".\n\nOn iPhone (Safari):\n1. Tap the Share button at the bottom.\n2. Tap "Add to Home Screen".');
+    }
+  };
 
   // Settled Orders tracking (persisted to localStorage so settled bills never disappear or reappear as unpaid)
   const [orderTab, setOrderTab] = useState<'unpaid' | 'settled'>('unpaid');
@@ -445,33 +498,39 @@ export default function BillingTerminalPage() {
 
   return (
     <div className="min-h-screen bg-parchment-50 flex flex-col font-sans">
-      {/* Top POS Header - Single Line Centered */}
-      <header className="bg-slatepos-900 border-b border-slatepos-800 text-white px-4 sm:px-6 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-md">
+      {/* Top POS Header - Responsive for All Mobile Devices */}
+      <header className="bg-slatepos-900 border-b border-slatepos-800 text-white px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-md">
         {/* Left: Instant Back Navigation */}
-        <div className="flex items-center w-1/4">
+        <div className="flex items-center space-x-2 shrink-0">
           <button
             onClick={handleBack}
-            className="p-2 rounded-xl bg-slatepos-800 hover:bg-slatepos-700 text-slatepos-300 transition-colors"
+            className="p-2 rounded-xl bg-slatepos-800 hover:bg-slatepos-700 text-slatepos-300 transition-colors cursor-pointer"
             title="Back to Previous Page"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-        </div>
-
-        {/* Center: Single Line "Billing Counter" */}
-        <div className="flex items-center justify-center w-2/4 text-center">
-          <h1 className="text-base sm:text-lg font-black tracking-wider text-white uppercase truncate">
-            Billing Counter
+          <h1 className="text-sm sm:text-lg font-black tracking-wider text-white uppercase truncate max-w-[130px] xs:max-w-none">
+            Billing
           </h1>
         </div>
 
-        {/* Right: Bluetooth Printer, Live Pulse & Refresh */}
-        <div className="flex items-center justify-end w-1/4 space-x-2">
+        {/* Right: Install App, Bluetooth Printer, Live Pulse & Refresh */}
+        <div className="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+          {/* Install App on Phone Pill */}
+          <button
+            onClick={handleInstallApp}
+            className="flex items-center space-x-1 px-2 py-1 rounded-full text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-stone-950 transition shadow-xs cursor-pointer"
+            title="Install Ithi Pooram POS as an App on this phone"
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            <span className="hidden xs:inline">App</span>
+          </button>
+
           {/* SEZNIK Bluetooth Printer Live Pill */}
           <button
             onClick={handleConnectPrinter}
             disabled={isConnectingPrinter}
-            className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition border cursor-pointer ${
+            className={`flex items-center space-x-1.5 px-2 py-1 rounded-full text-[11px] font-bold transition border cursor-pointer ${
               isPrinterConnected
                 ? 'bg-blue-950/70 border-blue-500/50 text-blue-300'
                 : 'bg-slatepos-800/90 border-slatepos-700 text-slatepos-300 hover:border-amber-400 hover:text-amber-300'
@@ -485,10 +544,6 @@ export default function BillingTerminalPage() {
             </span>
           </button>
 
-          <div className="hidden md:flex items-center space-x-1.5 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-1 rounded-full">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">Live</span>
-          </div>
           <button
             onClick={() => {
               loadTables();
@@ -503,10 +558,10 @@ export default function BillingTerminalPage() {
       </header>
 
       {/* Mobile Stepper / Tab Bar for Phone/Tablet Cashiers */}
-      <div className="lg:hidden bg-stone-900 border-b border-stone-800 px-2 py-2 flex items-center justify-between text-xs sticky top-[60px] z-20 shadow-md">
+      <div className="lg:hidden bg-stone-900 border-b border-stone-800 px-1.5 py-1.5 flex items-center justify-between text-xs sticky top-[50px] sm:top-[60px] z-20 shadow-md">
         <button
           onClick={() => setMobileTab('tables')}
-          className={`flex-1 py-2 px-1.5 text-center rounded-lg font-bold transition text-xs truncate ${
+          className={`flex-1 min-w-0 py-2 px-1 text-center rounded-lg font-bold transition text-xs truncate ${
             mobileTab === 'tables'
               ? 'bg-amber-500 text-stone-950 shadow-sm font-black'
               : 'text-stone-300 hover:bg-stone-800'
@@ -514,10 +569,10 @@ export default function BillingTerminalPage() {
         >
           1. Table ({selectedTableCode || '—'})
         </button>
-        <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0 mx-0.5" />
+        <ChevronRight className="w-3 h-3 text-stone-500 shrink-0 mx-0.5" />
         <button
           onClick={() => setMobileTab('orders')}
-          className={`flex-1 py-2 px-1.5 text-center rounded-lg font-bold transition text-xs truncate ${
+          className={`flex-1 min-w-0 py-2 px-1 text-center rounded-lg font-bold transition text-xs truncate ${
             mobileTab === 'orders'
               ? 'bg-amber-500 text-stone-950 shadow-sm font-black'
               : 'text-stone-300 hover:bg-stone-800'
@@ -525,10 +580,10 @@ export default function BillingTerminalPage() {
         >
           2. Orders ({unpaidOrders.length})
         </button>
-        <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0 mx-0.5" />
+        <ChevronRight className="w-3 h-3 text-stone-500 shrink-0 mx-0.5" />
         <button
           onClick={() => setMobileTab('checkout')}
-          className={`flex-1 py-2 px-1.5 text-center rounded-lg font-bold transition text-xs truncate ${
+          className={`flex-1 min-w-0 py-2 px-1 text-center rounded-lg font-bold transition text-xs truncate ${
             mobileTab === 'checkout'
               ? 'bg-amber-500 text-stone-950 shadow-sm font-black'
               : 'text-stone-300 hover:bg-stone-800'
@@ -1120,55 +1175,56 @@ export default function BillingTerminalPage() {
               </pre>
             </div>
 
-            <div className="p-4 border-t border-parchment-200 bg-white space-y-2">
+            <div className="p-4 border-t border-parchment-200 bg-white space-y-2.5">
+              {/* Primary 1-Click Print: 58mm Thermal via Native Browser / System (Works on all Phones, Android, iOS, Windows) */}
               <button
-                onClick={async () => {
-                  try {
-                    const rawItems = printedInvoice?.items || selectedOrder?.items || [];
-                    const items = rawItems.length > 0 ? rawItems.map((i: any) => ({
-                      name: (i.itemNameSnapshot || i.itemName || i.name || 'Food Item').substring(0, 16),
-                      qty: i.quantity || 1,
-                      price: (i.itemPriceSnapshotPaise || i.pricePaise || 0) / 100,
-                      total: (i.lineTotalPaise || 0) / 100,
-                    })) : [
-                      { name: 'Dine-In Order', qty: 1, price: (printedInvoice?.grandTotalPaise || 0) / 100, total: (printedInvoice?.grandTotalPaise || 0) / 100 }
-                    ];
-
-                    await printDirectToBluetoothThermalPrinter({
-                      restaurantName: 'ITHI POORAM',
-                      restaurantLocation: 'Vanchiyoor, Trivandrum',
-                      phone: '+91 471 233 4567',
-                      invoiceNumber: printedInvoice?.invoiceNumber || 'INV-001',
-                      orderCode: printedInvoice?.orderCode || selectedOrder?.customerCode || '#1',
-                      tableCode: printedInvoice?.tableCode || selectedTableCode || 'T1',
-                      items,
-                      grandTotal: (printedInvoice?.grandTotalPaise || selectedOrder?.grandTotalPaise || 0) / 100,
-                      paymentMode: printedInvoice?.paymentMode || paymentMode,
-                      extraLines: 7,
-                    });
-                    alert('Printed successfully to SEZNIK Bluetooth printer!');
-                  } catch (e: any) {
-                    alert('SEZNIK Bluetooth: ' + (e.message || 'Bluetooth connection failed. You can also tap "58mm Thermal Print (USB / System)" below.'));
-                  }
-                }}
-                className="w-full py-3 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center space-x-1.5 shadow-md cursor-pointer"
+                onClick={() => window.print()}
+                className="w-full py-3.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center space-x-2 shadow-md cursor-pointer transition-all active:scale-[0.98]"
               >
-                <Printer className="w-4 h-4" />
-                <span>Print to SEZNIK (Bluetooth ESC/POS)</span>
+                <Printer className="w-5 h-5" />
+                <span>🖨️ Print 58mm Thermal Bill</span>
               </button>
 
               <div className="flex space-x-2">
                 <button
-                  onClick={() => window.print()}
-                  className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slatepos-900 hover:bg-slatepos-800 text-white flex items-center justify-center space-x-1.5 shadow-md cursor-pointer"
+                  onClick={async () => {
+                    try {
+                      const rawItems = printedInvoice?.items || selectedOrder?.items || [];
+                      const items = rawItems.length > 0 ? rawItems.map((i: any) => ({
+                        name: (i.itemNameSnapshot || i.itemName || i.name || 'Food Item').substring(0, 16),
+                        qty: i.quantity || 1,
+                        price: (i.itemPriceSnapshotPaise || i.pricePaise || 0) / 100,
+                        total: (i.lineTotalPaise || 0) / 100,
+                      })) : [
+                        { name: 'Dine-In Order', qty: 1, price: (printedInvoice?.grandTotalPaise || 0) / 100, total: (printedInvoice?.grandTotalPaise || 0) / 100 }
+                      ];
+
+                      await printDirectToBluetoothThermalPrinter({
+                        restaurantName: 'ITHI POORAM',
+                        restaurantLocation: 'Vanchiyoor, Trivandrum',
+                        phone: '+91 471 233 4567',
+                        invoiceNumber: printedInvoice?.invoiceNumber || 'INV-001',
+                        orderCode: printedInvoice?.orderCode || selectedOrder?.customerCode || '#1',
+                        tableCode: printedInvoice?.tableCode || selectedTableCode || 'T1',
+                        items,
+                        grandTotal: (printedInvoice?.grandTotalPaise || selectedOrder?.grandTotalPaise || 0) / 100,
+                        paymentMode: printedInvoice?.paymentMode || paymentMode,
+                        extraLines: 7,
+                      });
+                      alert('Printed successfully to SEZNIK Bluetooth printer!');
+                    } catch (e: any) {
+                      alert('Bluetooth: ' + (e.message || 'Direct Bluetooth failed. Please use the green Print 58mm Thermal Bill button above.'));
+                    }
+                  }}
+                  className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slatepos-800 hover:bg-slatepos-700 text-slatepos-200 flex items-center justify-center space-x-1.5 shadow-xs cursor-pointer"
                 >
-                  <Printer className="w-4 h-4" />
-                  <span>58mm Thermal Print (USB / System)</span>
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Direct Bluetooth (ESC/POS)</span>
                 </button>
 
                 <button
                   onClick={() => setIsReprintModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold bg-parchment-100 hover:bg-parchment-200 text-slatepos-700 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-parchment-200 hover:bg-parchment-300 text-slatepos-800 cursor-pointer"
                 >
                   Reprint Copy
                 </button>
