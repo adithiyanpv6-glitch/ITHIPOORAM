@@ -4,8 +4,26 @@
   "kitchenTickets": [],
   "auditLogs": [
     {
+      "id": "aud-1794631180416",
+      "timestamp": "2026-11-14T04:39:40.416Z",
+      "actionType": "MENU_ITEM_ADDED",
+      "module": "MENU",
+      "usernameSnapshot": "Menu Manager",
+      "reason": "Added new dish \"Karimeen Pollichathu\" to Seafood Specials for ₹320.00",
+      "success": true
+    },
+    {
+      "id": "aud-1794631174747",
+      "timestamp": "2026-11-14T04:39:34.747Z",
+      "actionType": "MENU_ITEM_ADDED",
+      "module": "MENU",
+      "usernameSnapshot": "Menu Manager",
+      "reason": "Added new dish \"Kerala Porotta\" to Snacks & Tiffin for ₹15.00",
+      "success": true
+    },
+    {
       "id": "aud-init-1",
-      "timestamp": "2026-11-13T05:54:54.067Z",
+      "timestamp": "2026-11-14T04:16:55.404Z",
       "actionType": "SYSTEM_BOOT",
       "module": "AUTH",
       "usernameSnapshot": "System",
@@ -13,12 +31,76 @@
       "success": true
     }
   ],
-  "menuCategories": [],
+  "menuCategories": [
+    {
+      "id": "cat-1794631174745",
+      "name": "Snacks & Tiffin",
+      "malayalamName": "Snacks & Tiffin",
+      "items": [
+        {
+          "id": "m-1794631174746-477",
+          "name": "Kerala Porotta",
+          "malayalamName": "",
+          "pricePaise": 1500,
+          "isAvailable": true,
+          "currentStock": 3,
+          "station": "Main Kitchen",
+          "dietary": "SEAFOOD",
+          "image": "/sections/billing-pos.jpg",
+          "category": "Snacks & Tiffin"
+        }
+      ]
+    },
+    {
+      "id": "cat-1794631180413",
+      "name": "Seafood Specials",
+      "malayalamName": "Seafood Specials",
+      "items": [
+        {
+          "id": "m-1794631180413-322",
+          "name": "Karimeen Pollichathu",
+          "malayalamName": "",
+          "pricePaise": 32000,
+          "isAvailable": false,
+          "currentStock": 0,
+          "station": "Main Kitchen",
+          "dietary": "SEAFOOD",
+          "image": "/sadhya-bg.jpg",
+          "category": "Seafood Specials"
+        }
+      ]
+    }
+  ],
   "staffUsers": [],
-  "loginSessions": [],
-  "staffActivityLogs": [],
+  "loginSessions": [
+    {
+      "sessionId": "SES-20261114-0014",
+      "staffId": "admin-master",
+      "fullName": "Main Administrator",
+      "username": "admin",
+      "role": "MAIN_ADMIN",
+      "station": "Executive Central Gateway",
+      "loginDate": "14/11/2026",
+      "loginTime": "10:06:40 am",
+      "clientIp": "::1",
+      "status": "ACTIVE",
+      "lastActive": "10:06 am"
+    }
+  ],
+  "staffActivityLogs": [
+    {
+      "id": "LOG-000016",
+      "timestamp": "14/11/2026, 10:06:40 am",
+      "actionType": "LOGIN_SUCCESS",
+      "usernameSnapshot": "admin",
+      "fullNameSnapshot": "Main Administrator",
+      "roleSnapshot": "MAIN_ADMIN",
+      "details": "Sign-in authenticated for Main Administrator (MAIN_ADMIN). Session SES-20261114-0014 active.",
+      "success": true
+    }
+  ],
   "historicalSales": [],
-  "currentBusinessDate": "2026-11-13",
+  "currentBusinessDate": "2026-11-14",
   "dailyOrderSequence": 0,
   "dailyInvoiceSequence": 0
 }
