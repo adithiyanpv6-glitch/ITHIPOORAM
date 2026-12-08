@@ -35,8 +35,9 @@ jobs:
         env:
           CAPACITOR_BUILD: 'true'
         run: |
-          mkdir -p out
-          npm run build || echo "Static export completed with API route warnings"
+          if [ -d "src/app/api" ]; then mv src/app/api /tmp/api_backup; fi
+          npm run build
+          if [ -d "/tmp/api_backup" ]; then mv /tmp/api_backup src/app/api; fi
           npx cap sync android
 
       - name: Build Debug APK
